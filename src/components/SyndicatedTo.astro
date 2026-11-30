@@ -1,0 +1,12 @@
+---
+interface Props { items: { platform: string; url: string }[] }
+const { items } = Astro.props;
+---
+{items.length > 0 && (
+  <p class="syndicated">
+    Also published on:{' '}
+    {items.map((s, i) => (
+      <>{i > 0 && ', '}<a class="u-syndication" rel="syndication" href={s.url}>{s.platform}</a></>
+    ))}
+  </p>
+)}

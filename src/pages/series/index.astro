@@ -1,0 +1,103 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getPosts } from '../../lib/content';
+import { seriesCards, formatSeriesRange } from '../../lib/listing';
+
+const series = seriesCards(await getPosts());
+---
+
+<Base title="Series" description="Multi-part posts grouped by series, so you can read a topic from first part to last.">
+  <h1>Series</h1>
+  <p class="lede">Longer topics, written in parts. Start at part 1 and read in order.</p>
+  {
+    series.length === 0 ? (
+      <p class="muted">Nothing here yet.</p>
+    ) : (
+      <ul class="series-grid">
+        {series.map((s) => (
+          <li class="series-card">
+            <p class="meta">
+              {s.count} {s.count === 1 ? 'part' : 'parts'} · {formatSeriesRange(s.firstDate, s.lastDate)}
+            </p>
+            <h2>
+              <a href={`/series/${s.slug}/`}>{s.name}</a>
+            </h2>
+            <ol class="preview">
+              {s.preview.map((p, i) => (
+                <li>
+                  <span class="num" aria-hidden="true">{i + 1}</span>
+                  <a href={`/blog/${p.id}/`}>{p.title}</a>
+                </li>
+              ))}
+            </ol>
+            {s.more > 0 && <p class="more-parts">+ {s.more} more</p>}
+            <p class="actions">
+              <a class="start" href={`/blog/${s.firstPost.id}/`}>Start at part 1 →</a>
+              <a class="series-all" href={`/series/${s.slug}/`}>
+                All parts<span class="visually-hidden"> of {s.name}</span> →
+              </a>
+            </p>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>
+
+<style>
+  .lede { color: var(--muted); max-width: var(--measure); margin: 0 0 1.5rem; }
+  .series-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+  }
+  .series-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--highlight);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem 1rem;
+    margin: 0;
+  }
+  .meta {
+    margin: 0 0 0.4rem;
+    font: 400 0.7rem var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h2 {
+    margin: 0 0 0.8rem;
+    font-family: var(--font-title);
+    font-size: 1.5rem;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  h2 a { color: var(--ink); text-decoration: none; }
+  h2 a:hover { color: var(--link); text-decoration: underline; }
+  .preview { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .preview li { display: flex; gap: 0.6rem; align-items: baseline; margin: 0; font-size: 0.95rem; line-height: 1.35; }
+  .num {
+    flex: none;
+    width: 1.2rem;
+    font: 500 0.72rem var(--font-mono);
+    color: var(--muted);
+  }
+  .preview a { color: var(--ink); text-decoration: none; }
+  .preview a:hover { color: var(--link); text-decoration: underline; }
+  .more-parts { margin: 0.35rem 0 0 1.8rem; font: 400 0.72rem var(--font-mono); color: var(--muted); }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+    margin: auto 0 0;
+    padding-top: 1rem;
+    font-size: 0.95rem;
+  }
+  .start { font-weight: 600; }
+</style>

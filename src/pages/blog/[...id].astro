@@ -1,0 +1,15 @@
+---
+import { render } from 'astro:content';
+import Post from '../../layouts/Post.astro';
+import { getPosts } from '../../lib/content';
+import { seriesNeighbors } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { id: post.id }, props: { post, all: posts } }));
+}
+const { post, all } = Astro.props;
+const { Content, headings } = await render(post);
+const series = seriesNeighbors(all, post);
+---
+<Post post={post} headings={headings} series={series}><Content /></Post>

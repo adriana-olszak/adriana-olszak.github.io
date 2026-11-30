@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getGlossary } from '../../lib/glossary';
+
+const terms = await getGlossary();
+const letterOf = (t: string) => (t[0] ?? '#').toUpperCase().replace(/[^A-Z]/, '#');
+const groups = new Map<string, typeof terms>();
+for (const t of terms) groups.set(letterOf(t.data.term), [...(groups.get(letterOf(t.data.term)) ?? []), t]);
+const letters = [...groups.keys()].sort();
+const id = (l: string) => `letter-${l === '#' ? 'other' : l.toLowerCase()}`;
+---
+
+<Base title="Glossary" description="Short definitions of the terms used in these posts.">
+  <div class="glossary-column">
+    <h1>Glossary</h1>
+    <p class="standfirst">Short definitions of terms used across the writing. Posts link to them with a hover preview.</p>
+    <nav class="glossary-az" aria-label="Jump to letter">
+      <ul>{letters.map((l) => <li><a href={`#${id(l)}`}>{l}</a></li>)}</ul>
+    </nav>
+    <div class="glossary-list">
+      {letters.map((l) => (
+        <section aria-labelledby={id(l) + '-h'}>
+          <h2 id={id(l)}><span id={id(l) + '-h'}>{l}</span></h2>
+          <dl>
+            {groups.get(l)!.map((t) => (
+              <div>
+                <dt><a class="term" href={`/glossary/${t.id}/`}>{t.data.term}</a></dt>
+                <dd>{t.data.short}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>

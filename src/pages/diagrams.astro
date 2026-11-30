@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import Lightbox from '../components/Lightbox.astro';
+import Mermaid from '../components/MermaidGallery.astro';
+import PostDiagrams from '../components/PostDiagrams.astro';
+import { render } from 'astro:content';
+import { getPosts } from '../lib/content';
+import { extractDiagrams } from '../lib/diagrams';
+
+const posts = await getPosts();
+const withContent = await Promise.all(posts.map(async (post) => ({ post, Content: (await render(post)).Content })));
+const total = posts.reduce((n, p) => n + extractDiagrams({ id: p.id, title: p.data.title, body: p.body }).length, 0);
+const hasMermaid = posts.some((p) => extractDiagrams({ id: p.id, title: p.data.title, body: p.body }).some((d) => d.kind === 'mermaid'));
+---
+
+<Base title="Diagrams" description="Every diagram and figure from the posts, in one place." path="/diagrams/">
+  <p class="eyebrow">Diagrams</p>
+  <h1>Every diagram, in one place</h1>
+  <p class="lede muted">The flows, sequences and sketches from across the writing, collected automatically. Each links back to the post it came from.</p>
+  {
+    total === 0 ? (
+      <p class="muted">No diagrams yet.</p>
+    ) : (
+      <ul class="diagram-grid">
+        {withContent.map(({ post, Content }) => (
+          <PostDiagrams post={post}><Content /></PostDiagrams>
+        ))}
+      </ul>
+    )
+  }
+  {total > 0 && <Lightbox />}
+  {hasMermaid && <Mermaid />}
+</Base>
+
+<style>
+  .lede { max-width: var(--measure); margin: 0 0 2rem; }
+  .diagram-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+    align-items: start;
+    grid-auto-flow: dense;
+    max-width: none;
+  }
+</style>

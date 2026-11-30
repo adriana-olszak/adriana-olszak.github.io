@@ -1,0 +1,45 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import { site } from '../site.config';
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Analytics from '../components/Analytics.astro';
+import Subscribe from '../components/Subscribe.astro';
+import type { PageType } from '../lib/seo';
+
+export interface Props {
+  title: string;
+  description?: string;
+  path?: string;
+  image?: string;
+  type?: PageType;
+  published?: Date;
+  updated?: Date;
+  tags?: string[];
+  canonical?: string;
+  jsonLd?: Record<string, unknown>[];
+}
+
+const { path = Astro.url.pathname, ...rest } = Astro.props;
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <BaseHead path={path} {...rest} />
+    <slot name="head" />
+    <Analytics />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Subscribe />
+    <Footer />
+  </body>
+</html>

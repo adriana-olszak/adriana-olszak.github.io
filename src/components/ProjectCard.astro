@@ -1,0 +1,92 @@
+---
+import type { Project } from '../lib/projects-content';
+import { hasDetailPage, statusLabel } from '../lib/projects';
+import ProjectLinks from './ProjectLinks.astro';
+
+interface Props {
+  project: Project;
+  posts: { id: string; title: string }[];
+}
+const { project, posts } = Astro.props;
+const d = project.data;
+---
+
+<article class="project-card">
+  <header>
+    <h3>{hasDetailPage(project) ? <a href={`/projects/${project.id}/`}>{d.name}</a> : d.name}</h3>
+    <span class={`status-pill status-${d.status}`}>{statusLabel(d.status)}</span>
+  </header>
+  <p class="summary">{d.summary}</p>
+  {d.tags.length > 0 && <ul class="tags" aria-label="Tags">{d.tags.map((t) => <li>{t}</li>)}</ul>}
+  <ProjectLinks repo={d.repo} site={d.site} />
+  {posts.length > 0 && (
+    <p class="related">
+      Related: {posts.map((p, i) => <>{i > 0 && ', '}<a href={`/blog/${p.id}/`}>{p.title}</a></>)}
+    </p>
+  )}
+</article>
+
+<style>
+  .project-card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  h3 {
+    margin: 0;
+    font: 600 1.15rem/1.3 var(--font-title);
+  }
+  .summary {
+    margin: 0;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font: 400 var(--caption-size) var(--font-mono);
+    color: var(--muted);
+  }
+  .related {
+    margin: 0;
+    font-size: var(--small-size);
+    color: var(--muted);
+  }
+  .status-pill {
+    font: 500 var(--label-size) var(--font-mono);
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .status-released {
+    background: var(--ack);
+    color: var(--on-ack);
+    border-color: var(--ack);
+  }
+  .status-building {
+    background: var(--highlight);
+    color: var(--on-highlight);
+    border-color: var(--highlight);
+  }
+  .status-idea,
+  .status-archived {
+    background: transparent;
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+</style>

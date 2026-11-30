@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+
+const updated = new Date('2026-11-29');
+const fmt = updated.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+
+<Base title="Uses" description="Tools, hardware and software Adriana Olszak uses day to day.">
+  <h1>Uses</h1>
+  <p class="updated">Last updated <time datetime={updated.toISOString().slice(0, 10)}>{fmt}</time></p>
+  <p>The tools I use to design, write and ship software.</p>
+  <!-- TODO(adriana): fill in each section. -->
+  <h2>Editor and terminal</h2>
+  <p>TODO</p>
+  <h2>Diagrams and writing</h2>
+  <p>TODO (Mermaid, D2, ...)</p>
+  <h2>AI-assisted development</h2>
+  <p>TODO</p>
+  <h2>Hardware</h2>
+  <p>TODO</p>
+</Base>

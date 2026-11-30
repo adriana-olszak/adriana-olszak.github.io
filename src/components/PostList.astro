@@ -1,0 +1,85 @@
+---
+import type { BlogPost } from '../lib/content';
+import { postUrl } from '../lib/content';
+import { slugifyTag } from '../lib/posts';
+import { readingMinutes } from '../lib/share';
+import Cover from './Cover.astro';
+
+interface Props {
+  posts: BlogPost[];
+}
+const { posts } = Astro.props;
+const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+
+{
+  posts.length === 0 ? (
+    <p class="muted">Nothing here yet.</p>
+  ) : (
+    <ul class="post-list">
+      {posts.map((p) => (
+        <li class="post-card" data-tags={p.data.tags.map(slugifyTag).join(" ")} data-series={p.data.series ? slugifyTag(p.data.series.name) : undefined}>
+          <div class="inner">
+          <a class="thumb" href={postUrl(p)} tabindex="-1" aria-hidden="true">
+            <Cover post={p} decorative />
+          </a>
+          <div class="body">
+          <p class="meta">
+            <span>{p.data.series?.name ?? p.data.tags[0] ?? 'Post'}</span>
+            <span>
+              <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time> · {readingMinutes(p.body ?? '')} min
+            </span>
+          </p>
+          <h3>
+            <a href={postUrl(p)}>{p.data.title}</a>
+          </h3>
+          <p class="summary">{p.data.description}</p>
+          {p.data.tags.length > 0 && (
+            <ul class="tag-list" aria-label="Tags">
+              {p.data.tags.map((t) => (
+                <li>
+                  <a href={`/tags/${slugifyTag(t)}/`}>{t}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <a class="more" href={postUrl(p)}>
+            Read<span class="visually-hidden"> {p.data.title}</span> →
+          </a>
+          </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+<style>
+  .post-card {
+    container-type: inline-size;
+    padding: 0.85rem;
+  }
+  .inner {
+    display: grid;
+    gap: 0.8rem;
+  }
+  .thumb {
+    display: block;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0 0.3rem 0.2rem;
+  }
+  @container (min-width: 40rem) {
+    .inner {
+      grid-template-columns: minmax(0, 1fr) 16rem;
+      align-items: start;
+    }
+    .thumb {
+      order: 2;
+    }
+  }
+</style>

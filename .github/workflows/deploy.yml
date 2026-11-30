@@ -1,0 +1,98 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Crosspost dry run (no posts)'
+        type: boolean
+        default: false
+  schedule:
+    # Daily 06:00 UTC: rebuild so posts with a future date get published.
+    - cron: '0 6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io', github.repository_owner) }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      # Snapshot the live feed BEFORE deploying, so the crosspost job can diff
+      # against what was published previously. Allowed to fail (first deploy).
+      - name: Snapshot live feed
+        continue-on-error: true
+        run: |
+          mkdir -p feeds
+          cp dist/feed.json feeds/feed.json
+          curl -fsSL --retry 2 "$SITE_URL/feed.json" -o feeds/previous-feed.json || rm -f feeds/previous-feed.json
+
+      - name: Upload feed snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: feeds
+          path: feeds/
+          if-no-files-found: warn
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  crosspost:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: feeds
+          path: feeds
+
+      - name: Crosspost new items
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          MASTODON_INSTANCE: ${{ secrets.MASTODON_INSTANCE }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+        run: node scripts/crosspost/run.mjs feeds --previous feeds/previous-feed.json

@@ -1,0 +1,10 @@
+---
+import TermCard from './TermCard.astro';
+import { linkTerms } from '../lib/glossary';
+import { markFigures } from '../lib/rehype-figures';
+
+/** Renders markdown slot content with the same wikilink + figure transforms as posts. */
+const linked = await linkTerms(markFigures(await Astro.slots.render('default')), Astro.props.where ?? 'pages');
+---
+<div class="e-content prose" set:html={linked.html} />
+{linked.used.length > 0 && <TermCard data={linked.data} />}

@@ -1,0 +1,209 @@
+---
+/**
+ * One per page. Enlarges any [data-enlarge] figure (rendered Mermaid SVG, img, or inline svg) in a
+ * full-screen native <dialog> with zoom and pan:
+ *   fit to screen on open (small figures are scaled UP), − / Fit / + buttons, mouse wheel or pinch to zoom
+ *   around the pointer, drag to pan, double-click to toggle fit / 2×, keys + − 0 and arrows, Esc closes.
+ */
+---
+<dialog class="lightbox" aria-label="Enlarged figure">
+  <div class="lightbox-bar">
+    <span class="lightbox-hint" aria-hidden="true">Scroll or pinch to zoom · drag to move</span>
+    <div class="lightbox-tools" role="group" aria-label="Zoom">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="fit" aria-label="Fit to screen"><span data-zoom-level>100%</span></button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+    </div>
+    <button type="button" class="lightbox-close" data-lightbox-close>Close</button>
+  </div>
+  <div class="lightbox-stage" data-lightbox-stage>
+    <div class="lightbox-body" data-lightbox-body></div>
+  </div>
+</dialog>
+<script>
+  import { prefixSvgIds } from '../lib/svg-ids';
+  import { fitScale, centred, zoomAt, stepZoom, initialView, type View } from '../lib/zoom';
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.lightbox');
+  const stage = dialog?.querySelector<HTMLElement>('[data-lightbox-stage]');
+  const body = dialog?.querySelector<HTMLElement>('[data-lightbox-body]');
+  const level = dialog?.querySelector<HTMLElement>('[data-zoom-level]');
+  let opener: HTMLElement | null = null;
+  let seq = 0;
+  let size = { w: 1, h: 1 };
+  let view: View = { scale: 1, x: 0, y: 0 };
+  let fit: View = view;
+
+  const media = (fig: Element) => fig.querySelector('svg') ?? fig.querySelector('img');
+
+  const sync = () => {
+    document.querySelectorAll<HTMLElement>('[data-enlarge]').forEach((fig) => {
+      const btn = fig.querySelector<HTMLElement>('[data-enlarge-btn]');
+      if (btn) btn.hidden = !media(fig);
+    });
+  };
+
+  const apply = () => {
+    if (!body) return;
+    body.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    if (level) level.textContent = `${Math.round(view.scale * 100)}%`;
+  };
+  const stageBox = () => stage!.getBoundingClientRect();
+  const PAD = 32;
+  /** Fit button / key 0 / double-click: the whole figure on screen. */
+  const reset = () => {
+    const r = stageBox();
+    fit = centred(size.w, size.h, fitScale(size.w, size.h, r.width - PAD, r.height - PAD), r.width, r.height);
+    view = fit;
+    apply();
+  };
+  /** On open: fit, unless that would be unreadably small (wide diagrams on phones). */
+  const start = () => {
+    reset();
+    const r = stageBox();
+    view = initialView(size.w, size.h, r.width, r.height, PAD);
+    apply();
+  };
+  const zoomBy = (factor: number, px?: number, py?: number) => {
+    const r = stageBox();
+    view = zoomAt(view, factor, px ?? r.width / 2, py ?? r.height / 2);
+    apply();
+  };
+
+  const svgSize = (svg: SVGSVGElement) => {
+    const vb = svg.viewBox?.baseVal;
+    if (vb && vb.width && vb.height) return { w: vb.width, h: vb.height };
+    const b = svg.getBoundingClientRect();
+    return { w: b.width || 800, h: b.height || 600 };
+  };
+
+  const open = (btn: HTMLElement) => {
+    const fig = btn.closest('[data-enlarge]');
+    const src = fig && media(fig);
+    if (!dialog || !body || !stage || !src) return;
+    opener = btn;
+    document.body.style.overflow = 'hidden';
+    if (src instanceof SVGElement) {
+      const holder = document.createElement('div');
+      holder.innerHTML = prefixSvgIds(src.outerHTML, `lb${++seq}-`);
+      const svg = holder.firstElementChild as SVGSVGElement;
+      size = svgSize(src as SVGSVGElement);
+      svg.removeAttribute('style');
+      svg.setAttribute('width', String(size.w));
+      svg.setAttribute('height', String(size.h));
+      svg.setAttribute('role', 'img');
+      body.replaceChildren(svg);
+      dialog.showModal();
+      start();
+    } else {
+      const img = (src as HTMLImageElement).cloneNode(true) as HTMLImageElement;
+      img.removeAttribute('loading');
+      img.removeAttribute('sizes');
+      img.draggable = false;
+      body.replaceChildren(img);
+      dialog.showModal();
+      const ready = () => {
+        size = { w: img.naturalWidth || img.width || 1200, h: img.naturalHeight || img.height || 630 };
+        img.style.width = `${size.w}px`;
+        img.style.height = `${size.h}px`;
+        start();
+      };
+      if (img.complete && img.naturalWidth) ready();
+      else img.addEventListener('load', ready, { once: true });
+    }
+  };
+
+  if (dialog && body && stage) {
+    document.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      const btn = t.closest<HTMLElement>('[data-enlarge-btn]');
+      if (btn) return open(btn);
+      const z = t.closest<HTMLElement>('[data-zoom]');
+      if (z && dialog.contains(z)) {
+        const k = z.dataset.zoom;
+        if (k === 'fit') reset();
+        else zoomBy(stepZoom(1, k === 'in' ? 1 : -1));
+        return;
+      }
+      if (t.closest('[data-lightbox-close]')) dialog.close();
+    });
+
+    // Wheel: zoom around the pointer (trackpad pinch arrives as ctrl+wheel with small deltas).
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const r = stageBox();
+        const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025));
+        zoomBy(factor, e.clientX - r.left, e.clientY - r.top);
+      },
+      { passive: false },
+    );
+
+    // Pointers: one pointer pans, two pointers pinch-zoom.
+    const pts = new Map<number, { x: number; y: number }>();
+    let pinch = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      stage.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      stage.classList.add('is-dragging');
+    });
+    stage.addEventListener('pointermove', (e) => {
+      const prev = pts.get(e.pointerId);
+      if (!prev) return;
+      const cur = { x: e.clientX, y: e.clientY };
+      pts.set(e.pointerId, cur);
+      if (pts.size === 1) {
+        view = { ...view, x: view.x + cur.x - prev.x, y: view.y + cur.y - prev.y };
+        apply();
+      } else if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const r = stageBox();
+        if (pinch) zoomBy(d / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        pinch = d;
+      }
+    });
+    const up = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = 0;
+      if (pts.size === 0) stage.classList.remove('is-dragging');
+    };
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', up);
+
+    stage.addEventListener('dblclick', (e) => {
+      const r = stageBox();
+      if (view.scale > fit.scale * 1.05) reset();
+      else zoomBy((fit.scale * 2) / view.scale, e.clientX - r.left, e.clientY - r.top);
+    });
+
+    dialog.addEventListener('keydown', (e) => {
+      const pan = 60;
+      if (e.key === '+' || e.key === '=') zoomBy(stepZoom(1, 1));
+      else if (e.key === '-' || e.key === '_') zoomBy(stepZoom(1, -1));
+      else if (e.key === '0') reset();
+      else if (e.key === 'ArrowLeft') (view = { ...view, x: view.x + pan }), apply();
+      else if (e.key === 'ArrowRight') (view = { ...view, x: view.x - pan }), apply();
+      else if (e.key === 'ArrowUp') (view = { ...view, y: view.y + pan }), apply();
+      else if (e.key === 'ArrowDown') (view = { ...view, y: view.y - pan }), apply();
+      else return;
+      e.preventDefault();
+    });
+
+    window.addEventListener('resize', () => dialog.open && reset());
+
+    dialog.addEventListener('close', () => {
+      document.body.style.overflow = '';
+      body.replaceChildren();
+      body.style.transform = '';
+      opener?.focus();
+      opener = null;
+    });
+    sync();
+    new MutationObserver(sync).observe(document.querySelector('.e-content') ?? document.querySelector('main') ?? document.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
+</script>

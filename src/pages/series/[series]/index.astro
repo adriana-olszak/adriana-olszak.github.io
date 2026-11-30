@@ -1,0 +1,85 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getPosts, postUrl } from '../../../lib/content';
+import { postsInSeries, slugifyTag } from '../../../lib/posts';
+import { seriesNames, formatSeriesRange } from '../../../lib/listing';
+import { readingMinutes } from '../../../lib/share';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return seriesNames(posts).map((name) => ({
+    params: { series: slugifyTag(name) },
+    props: { name, parts: postsInSeries(posts, name) },
+  }));
+}
+const { name, parts } = Astro.props;
+const times = parts.map((p) => p.data.date.getTime());
+const range = formatSeriesRange(new Date(Math.min(...times)), new Date(Math.max(...times)));
+const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+
+<Base title={`Series: ${name}`} description={`All parts of the “${name}” series, in reading order.`}>
+  <header class="series-head">
+    <p class="eyebrow">Series</p>
+    <h1>{name}</h1>
+    <p class="series-count">{parts.length} {parts.length === 1 ? 'part' : 'parts'} · {range}</p>
+  </header>
+  <ol class="series-timeline">
+    {
+      parts.map((p, i) => (
+        <li>
+          <span class="series-badge" aria-hidden="true">{i + 1}</span>
+          <div class="body">
+            <h2><a href={postUrl(p)}>{p.data.title}</a></h2>
+            {p.data.description && <p class="desc">{p.data.description}</p>}
+            <p class="meta">
+              <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time> · {readingMinutes(p.body ?? '')} min read
+            </p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</Base>
+
+<style>
+  .series-head { margin-bottom: 2rem; max-width: var(--measure); }
+  .series-head h1 { margin: 0.3rem 0 0.5rem; text-wrap: balance; }
+  .series-count { margin: 0; font: 400 0.78rem var(--font-mono); color: var(--muted); }
+  .series-timeline { list-style: none; margin: 0; padding: 0; max-width: var(--measure); }
+  .series-timeline li {
+    position: relative;
+    display: flex;
+    gap: 1.1rem;
+    margin: 0;
+    padding-bottom: 1.6rem;
+  }
+  /* thin rule connecting the badges */
+  .series-timeline li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 1.2rem;
+    top: 2.4rem;
+    bottom: 0.1rem;
+    width: 0;
+    border-left: 1px solid var(--rule);
+  }
+  .series-badge {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: var(--link);
+    color: var(--on-link);
+    font: 500 1rem var(--font-title);
+  }
+  .body { min-width: 0; padding-top: 0.2rem; }
+  h2 { margin: 0 0 0.35rem; font-family: var(--font-title); font-size: 1.4rem; line-height: 1.2; text-wrap: balance; }
+  h2 a { color: var(--ink); text-decoration: none; }
+  h2 a:hover { color: var(--link); text-decoration: underline; }
+  .desc { margin: 0 0 0.45rem; font-size: 1rem; line-height: 1.5; }
+  .meta { margin: 0; font: 400 0.75rem var(--font-mono); color: var(--muted); }
+</style>

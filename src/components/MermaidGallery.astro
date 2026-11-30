@@ -1,0 +1,69 @@
+---
+/** Gallery variant of Mermaid.astro: renders one diagram at a time (parallel runs of many diagrams reuse the same SVG id and garble each other).
+ * Render only on pages whose HTML contains a mermaid block. Hand-drawn look, brand colours read at runtime. */
+---
+<script is:inline type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+  const nodes = [];
+  let seq = 0;
+  document.querySelectorAll('pre[data-language="mermaid"], pre.language-mermaid, pre > code.language-mermaid').forEach((el) => {
+    const pre = el.tagName === 'CODE' ? el.parentElement : el;
+    const n = document.createElement('pre');
+    n.className = 'mermaid';
+    n.textContent = pre.textContent;
+    n.dataset.src = pre.textContent;
+    pre.replaceWith(n);
+    nodes.push(n);
+  });
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const render = async () => {
+    const card = css('--card'), ink = css('--ink'), rule = css('--rule'), event = css('--event');
+    mermaid.initialize({
+      startOnLoad: false,
+      look: 'handDrawn',
+      sequence: { actorFontSize: 18, messageFontSize: 17, noteFontSize: 16 },
+      flowchart: { htmlLabels: true },
+      theme: 'base',
+      fontFamily: 'Kalam, "Segoe Print", "Bradley Hand", cursive',
+      themeVariables: {
+        fontFamily: 'Kalam, "Segoe Print", "Bradley Hand", cursive',
+        fontSize: '18px',
+        background: css('--bg'),
+        primaryColor: card,
+        primaryTextColor: ink,
+        primaryBorderColor: ink,
+        lineColor: ink,
+        secondaryColor: card,
+        tertiaryColor: card,
+        textColor: ink,
+        nodeBorder: ink,
+        clusterBkg: card,
+        clusterBorder: rule,
+        edgeLabelBackground: card,
+        noteBkgColor: card,
+        noteTextColor: ink,
+        noteBorderColor: rule,
+        errorBkgColor: card,
+        errorTextColor: event,
+      },
+    });
+    // mermaid.run derives SVG ids from the clock, so many diagrams at once can share an id; use our own counter.
+    for (const n of nodes) {
+      try {
+        const { svg, bindFunctions } = await mermaid.render(`gallery-mermaid-${++seq}`, n.dataset.src);
+        n.innerHTML = svg;
+        n.setAttribute('data-processed', 'true');
+        bindFunctions?.(n);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  };
+  await (document.fonts?.ready ?? Promise.resolve());
+  await render();
+  // Re-render when the theme toggle flips data-theme or the OS scheme changes.
+  let t;
+  const later = () => { clearTimeout(t); t = setTimeout(render, 50); };
+  new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', later);
+</script>

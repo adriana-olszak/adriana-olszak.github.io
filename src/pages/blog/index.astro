@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import FilterBar from '../../components/FilterBar.astro';
+import { getPosts } from '../../lib/content';
+import { groupByYear } from '../../lib/listing';
+import { collectTags } from '../../lib/posts';
+import { seriesOptions } from '../../lib/filters';
+
+const posts = await getPosts();
+const groups = groupByYear(posts);
+---
+
+<Base title="Blog" description="Writing on Agentic SDLC, event-driven architecture, DDD and engineering practice.">
+  <h1>Blog</h1>
+  <FilterBar total={posts.length} tags={collectTags(posts)} series={seriesOptions(posts)} />
+  {groups.length === 0 && <PostList posts={[]} />}
+  {
+    groups.map((g) => (
+      <section data-year={g.year}>
+        <h2>{g.year}</h2>
+        <PostList posts={g.items} />
+      </section>
+    ))
+  }
+</Base>
+
+<style is:global>
+  main .post-list > li[hidden],
+  main > section[hidden] {
+    display: none;
+  }
+</style>

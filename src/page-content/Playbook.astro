@@ -1,0 +1,114 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Toc from '../components/Toc.astro';
+import Mermaid from '../components/Mermaid.astro';
+import PlaybookBody from '../components/PlaybookBody.astro';
+import { getPosts, postUrl } from '../lib/content';
+import { postsInSeries, slugifyTag } from '../lib/posts';
+import { readingMinutes } from '../lib/share';
+
+/** Rendered by src/pages/[page].astro, which only builds /playbook/ when the page is not a draft. */
+const { entry } = Astro.props;
+
+const { Content, headings } = await render(entry);
+const d = entry.data;
+const fmt = (x: Date) => x.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const iso = (x: Date) => x.toISOString().slice(0, 10);
+const changelog = [...d.changelog].sort((a, b) => b.date.getTime() - a.date.getTime());
+const seriesName = d.series;
+const parts = seriesName ? postsInSeries(await getPosts(), seriesName) : [];
+const hasMermaid = /mermaid/.test(entry.body ?? '');
+---
+<Base title={d.title} description={d.description} path="/playbook/" type="article" updated={d.updated}>
+  <article class="playbook post post-grid" data-pagefind-body>
+    <header class="post-header">
+      <p class="eyebrow">PLAYBOOK · v{d.version} · updated <time datetime={iso(d.updated)}>{fmt(d.updated)}</time></p>
+      <h1>{d.title}</h1>
+      <p class="standfirst">{d.description}</p>
+      <aside class="how" data-how-to-use data-pagefind-ignore>
+        <h2>How to use this</h2>
+        <p>
+          This is a living reference, not a post. Read it top to bottom once, then jump to the stage you are in.
+          It changes over time: the version and the changelog at the end say what moved.
+        </p>
+      </aside>
+    </header>
+    <Toc headings={headings} />
+    <PlaybookBody where="pages/playbook"><Content /></PlaybookBody>
+    {parts.length > 0 && (
+      <aside class="related" data-related-series data-pagefind-ignore aria-labelledby="related-h">
+        <h2 id="related-h">Related series</h2>
+        <p><a class="series-link" href={`/series/${slugifyTag(seriesName!)}/`}>{seriesName}</a> <span class="count">{parts.length} {parts.length === 1 ? 'part' : 'parts'}</span></p>
+        <ol>
+          {parts.map((p) => <li><a href={postUrl(p)}>{p.data.title}</a> <span class="count">{readingMinutes(p.body ?? '')} min</span></li>)}
+        </ol>
+      </aside>
+    )}
+    {changelog.length > 0 && (
+      <section class="changelog" aria-labelledby="changelog-h">
+        <h2 id="changelog-h">Changelog</h2>
+        <ul data-changelog>
+          {changelog.map((c) => (
+            <li><span class="ver">v{c.version}</span> <time datetime={iso(c.date)}>{fmt(c.date)}</time> <span class="note">{c.note}</span></li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </article>
+  {hasMermaid && <Mermaid />}
+</Base>
+
+<style>
+  .how,
+  .related {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    margin: 1rem 0;
+  }
+  .how h2,
+  .related h2,
+  .changelog h2 {
+    font-family: var(--font-title);
+    font-size: 1.15rem;
+    margin: 0 0 0.4rem;
+  }
+  .how p {
+    margin: 0;
+    font-size: 0.92rem;
+  }
+  .related ol {
+    margin: 0.4rem 0 0;
+    padding-left: 1.2rem;
+  }
+  .series-link {
+    font-family: var(--font-title);
+    font-weight: 600;
+  }
+  .count,
+  .ver {
+    font: 400 0.74rem var(--font-mono);
+    color: var(--muted);
+  }
+  .changelog {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 1rem;
+  }
+  .changelog ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .changelog li {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--rule);
+    margin: 0;
+  }
+  .changelog time {
+    font: 400 0.74rem var(--font-mono);
+    color: var(--muted);
+  }
+</style>

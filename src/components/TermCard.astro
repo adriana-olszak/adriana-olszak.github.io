@@ -1,0 +1,82 @@
+---
+/** Hover/focus preview for .wikilink anchors. Rendered once per page that has wikilinks. */
+interface Props {
+  data: Record<string, { term: string; short: string }>;
+}
+const { data } = Astro.props;
+// "<" is escaped so the JSON can never close the script element.
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+
+<script type="application/json" id="term-data" set:html={json} />
+<div id="term-card" class="term-card" role="tooltip" popover="manual" hidden data-pagefind-ignore></div>
+<script is:inline data-termcard>
+  (function () {
+    var el = document.getElementById('term-card');
+    var raw = document.getElementById('term-data');
+    if (!el || !raw) return;
+    var data = {};
+    try { data = JSON.parse(raw.textContent || '{}'); } catch (e) { return; }
+    var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var timer = 0;
+    var current = null;
+    var hasPopover = typeof el.showPopover === 'function';
+
+    function build(slug) {
+      var d = data[slug];
+      el.textContent = '';
+      var t = document.createElement('p'); t.className = 'term-card-title'; t.textContent = d.term;
+      var s = document.createElement('p'); s.className = 'term-card-short'; s.textContent = d.short;
+      var m = document.createElement('p'); m.className = 'term-card-more'; m.textContent = 'Read more →';
+      el.append(t, s, m);
+    }
+    function place(a) {
+      var r = a.getBoundingClientRect();
+      var w = Math.min(el.offsetWidth || 320, window.innerWidth - 16);
+      var left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+      var below = r.bottom + 8;
+      var top = below + el.offsetHeight > window.innerHeight && r.top - el.offsetHeight - 8 > 0 ? r.top - el.offsetHeight - 8 : below;
+      el.style.left = left + window.scrollX + 'px';
+      el.style.top = top + window.scrollY + 'px';
+    }
+    function show(a) {
+      var slug = a.getAttribute('data-term');
+      if (!slug || !data[slug]) return;
+      clearTimeout(timer);
+      if (current && current !== a) current.removeAttribute('aria-describedby');
+      current = a;
+      build(slug);
+      el.hidden = false;
+      if (hasPopover) { try { el.showPopover(); } catch (e) {} }
+      place(a);
+      a.setAttribute('aria-describedby', 'term-card');
+    }
+    function hide() {
+      clearTimeout(timer);
+      if (current) current.removeAttribute('aria-describedby');
+      current = null;
+      if (hasPopover) { try { el.hidePopover(); } catch (e) {} }
+      el.hidden = true;
+    }
+    function link(e) { return e.target && e.target.closest ? e.target.closest('a.wikilink[data-term]') : null; }
+
+    if (fine) {
+      document.addEventListener('mouseover', function (e) {
+        var a = link(e); if (!a) return;
+        clearTimeout(timer); timer = setTimeout(function () { show(a); }, 300);
+      });
+      document.addEventListener('mouseout', function (e) {
+        var a = link(e); if (!a) return;
+        if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+        clearTimeout(timer); timer = setTimeout(hide, 120);
+      });
+      el.addEventListener('mouseenter', function () { clearTimeout(timer); });
+      el.addEventListener('mouseleave', function () { timer = setTimeout(hide, 120); });
+    }
+    // Keyboard focus works on every device; touch taps just navigate.
+    document.addEventListener('focusin', function (e) { var a = link(e); if (a && !(e.target.matches && !e.target.matches(':focus-visible'))) show(a); });
+    document.addEventListener('focusout', function (e) { if (link(e)) hide(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && current) hide(); });
+    window.addEventListener('scroll', function () { if (current) place(current); }, { passive: true });
+  })();
+</script>

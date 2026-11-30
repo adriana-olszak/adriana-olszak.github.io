@@ -1,0 +1,198 @@
+{
+  "colors": {
+    "bg": {
+      "light": "#E6E3DE",
+      "dark": "#1F1B1E"
+    },
+    "card": {
+      "light": "#F7F5F1",
+      "dark": "#2A2529"
+    },
+    "ink": {
+      "light": "#33252E",
+      "dark": "#F3E9DE"
+    },
+    "muted": {
+      "light": "#62564F",
+      "dark": "#B7A79C"
+    },
+    "rule": {
+      "light": "#CBC4BA",
+      "dark": "#3F383D"
+    },
+    "link": {
+      "light": "#5B3A54",
+      "dark": "#D3A6CB"
+    },
+    "on-link": {
+      "light": "#F7F5F1",
+      "dark": "#1F1B1E"
+    },
+    "event": {
+      "light": "#A3492F",
+      "dark": "#E8896B"
+    },
+    "ack": {
+      "light": "#4A6640",
+      "dark": "#A8BE97"
+    },
+    "on-ack": {
+      "light": "#F7F5F1",
+      "dark": "#1F1B1E"
+    },
+    "event-bg": {
+      "light": "#F0D8CE",
+      "dark": "#43292A"
+    },
+    "ack-bg": {
+      "light": "#DCE5D2",
+      "dark": "#2C3529"
+    },
+    "highlight": {
+      "light": "#FFD66B",
+      "dark": "#E9C25A"
+    },
+    "on-highlight": {
+      "light": "#33252E",
+      "dark": "#2A1F1A"
+    }
+  },
+  "fonts": {
+    "title": {
+      "family": "Fraunces",
+      "weights": [
+        "700",
+        "500",
+        "500 italic"
+      ],
+      "fallback": [
+        "Georgia",
+        "Times New Roman",
+        "serif"
+      ],
+      "package": "@fontsource/fraunces"
+    },
+    "body": {
+      "family": "Instrument Sans",
+      "weights": [
+        "400",
+        "500",
+        "600",
+        "400 italic"
+      ],
+      "fallback": [
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "Roboto",
+        "Helvetica Neue",
+        "Arial",
+        "sans-serif"
+      ],
+      "package": "@fontsource/instrument-sans"
+    },
+    "mono": {
+      "family": "DM Mono",
+      "weights": [
+        "400",
+        "500"
+      ],
+      "fallback": [
+        "ui-monospace",
+        "SFMono-Regular",
+        "Menlo",
+        "Consolas",
+        "monospace"
+      ],
+      "package": "@fontsource/dm-mono"
+    },
+    "hand": {
+      "family": "Kalam",
+      "weights": [
+        "400",
+        "700"
+      ],
+      "fallback": [
+        "Segoe Print",
+        "Bradley Hand",
+        "Comic Sans MS",
+        "cursive"
+      ],
+      "package": "@fontsource/kalam"
+    }
+  },
+  "scale": {
+    "radius": "4px",
+    "measure": "42rem",
+    "body-size": "1.125rem",
+    "body-leading": "1.72",
+    "title-size": "clamp(1.9rem, 4vw, 2.7rem)",
+    "title-leading": "1.04",
+    "title-tracking": "-0.01em",
+    "small-size": "0.9rem",
+    "caption-size": "0.72rem",
+    "label-size": "0.66rem"
+  },
+  "contrastPairs": [
+    [
+      "ink",
+      "bg",
+      4.5
+    ],
+    [
+      "ink",
+      "card",
+      4.5
+    ],
+    [
+      "muted",
+      "bg",
+      4.5
+    ],
+    [
+      "muted",
+      "card",
+      4.5
+    ],
+    [
+      "link",
+      "bg",
+      4.5
+    ],
+    [
+      "link",
+      "card",
+      4.5
+    ],
+    [
+      "event",
+      "bg",
+      4.5
+    ],
+    [
+      "event",
+      "card",
+      4.5
+    ],
+    [
+      "on-link",
+      "link",
+      4.5
+    ],
+    [
+      "on-ack",
+      "ack",
+      4.5
+    ],
+    [
+      "on-highlight",
+      "highlight",
+      4.5
+    ],
+    [
+      "rule",
+      "bg",
+      1.3
+    ]
+  ]
+}

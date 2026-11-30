@@ -1,0 +1,95 @@
+---
+import Base from './Base.astro';
+import Toc from '../components/Toc.astro';
+import SeriesNav from '../components/SeriesNav.astro';
+import ShareLinks from '../components/ShareLinks.astro';
+import SyndicatedTo from '../components/SyndicatedTo.astro';
+import Lightbox from '../components/Lightbox.astro';
+import Mermaid from '../components/Mermaid.astro';
+import TermCard from '../components/TermCard.astro';
+import { linkTerms } from '../lib/glossary';
+import { markFigures } from '../lib/rehype-figures';
+import Giscus from '../components/Giscus.astro';
+import { postUrl, type BlogPost } from '../lib/content';
+import { blogPostingJsonLd, absoluteUrl } from '../lib/seo';
+import { slugifyTag, type seriesNeighbors } from '../lib/posts';
+import { readingMinutes } from '../lib/share';
+import { postMarkdown } from '../lib/copy-page';
+import { site } from '../site.config';
+
+interface Props {
+  post: BlogPost;
+  headings: { depth: number; slug: string; text: string }[];
+  series: ReturnType<typeof seriesNeighbors>;
+}
+const { post, headings, series } = Astro.props;
+const linked = await linkTerms(markFigures(await Astro.slots.render('default')), `blog/${post.id}`);
+const html = linked.html;
+const d = post.data;
+const path = postUrl(post);
+const url = d.canonical ?? absoluteUrl(path, site.url);
+const image = `/og/blog/${post.id}.png`;
+const minutes = readingMinutes(post.body ?? '');
+const fmt = (x: Date) => x.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const hasMermaid = /data-language="mermaid"|language-mermaid/.test(html);
+const markdown = postMarkdown(d.title, post.body);
+const initials = site.author.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const jsonLd = [blogPostingJsonLd({ title: d.title, description: d.description, url, image, published: d.date, updated: d.updated, tags: d.tags })];
+---
+<Base title={d.title} description={d.description} {path} {image} type="article"
+  published={d.date} updated={d.updated} tags={d.tags} canonical={d.canonical} jsonLd={jsonLd}>
+  <article class="h-entry post post-grid" data-pagefind-body>
+    <header class="post-header">
+      {d.series && (
+        <p class="eyebrow">
+          <a href={`/series/${slugifyTag(d.series.name)}/`}>{d.series.name}</a> · Part {d.series.order}
+        </p>
+      )}
+      <h1 class="p-name">{d.title}</h1>
+      <p class="standfirst">{d.description}</p>
+      <div class="post-meta">
+        <span class="author-pill"><span class="avatar" aria-hidden="true">{initials}</span>{site.author.name}</span>
+        <span>
+          <time class="dt-published" datetime={d.date.toISOString()}>{fmt(d.date)}</time>
+          {d.updated && <> · Updated <time class="dt-updated" datetime={d.updated.toISOString()}>{fmt(d.updated)}</time></>}
+        </span>
+        <span>{minutes} min read</span>
+        <span class="copy-page" data-pagefind-ignore>
+          <button type="button" class="btn btn-secondary" data-copy-page data-markdown={markdown}>Copy page</button>
+          <span class="copy-status" role="status" aria-live="polite"></span>
+        </span>
+      </div>
+      {d.tags.length > 0 && (
+        <ul class="tags">
+          {d.tags.map((t) => <li><a class="p-category" href={`/tags/${slugifyTag(t)}/`}>{t}</a></li>)}
+        </ul>
+      )}
+      <a class="u-url" href={url} hidden>Permalink</a>
+    </header>
+    <Toc headings={headings} />
+    <div class="post-top" data-pagefind-ignore><SeriesNav series={series} /></div>
+    <div class="e-content prose" set:html={html} />
+    <ShareLinks url={url} title={d.title} />
+    <SyndicatedTo items={d.syndication} />
+    <div class="post-foot" data-pagefind-ignore><SeriesNav series={series} variant="pager" /></div>
+  </article>
+  <Giscus />
+  <Lightbox />
+  {linked.used.length > 0 && <TermCard data={linked.data} />}
+  {hasMermaid && <Mermaid />}
+<script is:inline>
+  document.querySelectorAll('[data-copy-page]').forEach(function (b) {
+    var status = b.parentNode.querySelector('.copy-status');
+    var say = function (m) { if (status) status.textContent = m; };
+    b.addEventListener('click', function () {
+      var md = b.getAttribute('data-markdown') || '';
+      var fallback = function () { say('Copy blocked: select the page text instead.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(function () { say('Copied'); }, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+</script>
+</Base>

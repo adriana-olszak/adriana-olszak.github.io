@@ -1,0 +1,56 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../lib/content';
+import { glossaryContext } from '../../lib/glossary';
+import { absoluteUrl } from '../../lib/seo';
+import { site } from '../../site.config';
+
+export async function getStaticPaths() {
+  const { terms } = await glossaryContext();
+  return terms.map((t) => ({ params: { term: t.id }, props: { entry: t } }));
+}
+const { entry } = Astro.props;
+const { terms, backlinks } = await glossaryContext();
+const { Content } = await render(entry);
+const related = entry.data.related.map((s) => terms.find((t) => t.id === s)).filter((t) => t !== undefined);
+const mentions = backlinks.get(entry.id) ?? [];
+const posts = (await getPosts()).filter((p) => mentions.some((m) => m.kind === 'post' && m.id === p.id));
+const setUrl = absoluteUrl('/glossary/', site.url);
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTerm',
+    name: entry.data.term,
+    description: entry.data.short,
+    url: absoluteUrl(`/glossary/${entry.id}/`, site.url),
+    inDefinedTermSet: { '@type': 'DefinedTermSet', name: `${site.title} glossary`, url: setUrl },
+  },
+];
+---
+
+<Base title={entry.data.term} description={entry.data.short} {jsonLd}>
+  <div class="glossary-column">
+    <article data-pagefind-body>
+      <p class="eyebrow"><a href="/glossary/">Glossary</a></p>
+      <h1>{entry.data.term}</h1>
+      <p class="standfirst">{entry.data.short}</p>
+      <div class="prose"><Content /></div>
+    </article>
+    {related.length > 0 && (
+      <section class="term-related" aria-labelledby="related-h">
+        <h2 id="related-h">Related terms</h2>
+        <ul class="tag-list">
+          {related.map((t) => <li><a href={`/glossary/${t.id}/`}>{t.data.term}</a></li>)}
+        </ul>
+      </section>
+    )}
+    {posts.length > 0 && (
+      <section class="term-mentions" aria-labelledby="mentions-h">
+        <h2 id="mentions-h">Mentioned in</h2>
+        {posts.length > 0 && <PostList posts={posts} />}
+      </section>
+    )}
+  </div>
+</Base>

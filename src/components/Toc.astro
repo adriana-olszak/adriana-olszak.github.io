@@ -1,0 +1,60 @@
+---
+interface Props { headings: { depth: number; slug: string; text: string }[] }
+const items = Astro.props.headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+{items.length >= 3 && (
+  <aside class="post-rail" data-pagefind-ignore aria-label="On this page">
+    {/* Open without JS. The script collapses it below 1280px, where it is a disclosure under the header. */}
+    <details class="toc" open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+        <ul>
+          {items.map((h) => (
+            <li class={`toc-d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </details>
+  </aside>
+)}
+<script is:inline>
+  (function () {
+    var toc = document.querySelector('details.toc');
+    if (!toc) return;
+    var mq = window.matchMedia('(min-width: 1280px)');
+    var sync = function () { toc.open = mq.matches; };
+    sync();
+    if (mq.addEventListener) mq.addEventListener('change', sync);
+    // Highlight the section being read. Progressive enhancement: the TOC works without it.
+    if (!('IntersectionObserver' in window)) return;
+    // The headings come after this script in the DOM: wait until the document is parsed.
+    var start = function () {
+    var links = {};
+    toc.querySelectorAll('a[href^="#"]').forEach(function (a) { links[decodeURIComponent(a.getAttribute('href').slice(1))] = a; });
+    var targets = Object.keys(links).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    var current = null;
+    var mark = function (id) {
+      if (current === id) return;
+      current = id;
+      Object.keys(links).forEach(function (k) {
+        if (k === id) links[k].setAttribute('aria-current', 'location');
+        else links[k].removeAttribute('aria-current');
+      });
+    };
+    var seen = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+      for (var i = 0; i < targets.length; i++) { if (seen[targets[i].id]) { mark(targets[i].id); return; } }
+    }, { rootMargin: '0px 0px -65% 0px' });
+    targets.forEach(function (t) { io.observe(t); });
+    window.addEventListener('scroll', function () {
+      // Between headings (none intersecting): keep the last heading that has scrolled past the top.
+      var last = null;
+      for (var i = 0; i < targets.length; i++) { if (targets[i].getBoundingClientRect().top < window.innerHeight * 0.35) last = targets[i].id; }
+      if (last) mark(last);
+    }, { passive: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+  })();
+</script>

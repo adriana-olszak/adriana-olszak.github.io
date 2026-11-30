@@ -1,0 +1,14 @@
+---
+import { giscusEnabled, giscusAttributes } from '../lib/integrations';
+const enabled = giscusEnabled();
+const attrs = giscusAttributes();
+---
+
+{
+  enabled && (
+    <section class="comments" aria-labelledby="comments-heading">
+      <h2 id="comments-heading">Comments</h2>
+      <script is:inline src="https://giscus.app/client.js" {...attrs} crossorigin="anonymous" async />
+    </section>
+  )
+}

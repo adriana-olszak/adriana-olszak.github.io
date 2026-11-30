@@ -1,0 +1,59 @@
+---
+import { coverImage } from '../lib/cover-url';
+import type { BlogPost } from '../lib/content';
+
+interface Props {
+  post: BlogPost;
+  /** Above the fold: eager + high priority. Otherwise lazy. */
+  priority?: boolean;
+  /** Decorative (alt=""), e.g. when a title link next to it carries the meaning. */
+  decorative?: boolean;
+  class?: string;
+}
+const { post, priority = false, decorative = false, class: cls } = Astro.props;
+const c = coverImage(post);
+const alt = decorative ? '' : c.alt;
+const load = priority ? { loading: 'eager', fetchpriority: 'high' } : { loading: 'lazy' };
+---
+
+<span class:list={['cover', cls]}>
+  <img class="cover-light" src={c.src} alt={alt} width={c.width} height={c.height} decoding="async" {...load} />
+  {
+    c.darkSrc && (
+      <img class="cover-dark" src={c.darkSrc} alt={alt} width={c.width} height={c.height} decoding="async" loading="lazy" />
+    )
+  }
+</span>
+
+<style>
+  .cover {
+    display: block;
+    line-height: 0;
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .cover-dark {
+    display: none !important;
+  }
+  :global(:root[data-theme='dark']) .cover-dark {
+    display: block !important;
+  }
+  :global(:root[data-theme='dark']) .cover-light:has(+ .cover-dark) {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .cover-dark {
+      display: block !important;
+    }
+    :global(:root:not([data-theme='light'])) .cover-light:has(+ .cover-dark) {
+      display: none;
+    }
+  }
+</style>

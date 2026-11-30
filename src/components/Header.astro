@@ -1,0 +1,48 @@
+---
+import { site } from '../site.config';
+import ThemeToggle from './ThemeToggle.astro';
+import SiteSearch from './SiteSearch.astro';
+import { navItems } from '../lib/nav';
+import { getPlaybook } from '../lib/pages-content';
+import { visiblePages, showAllPages } from '../lib/pages-visibility';
+
+const shown = visiblePages(site.pages, showAllPages());
+const nav = navItems({ playbook: Boolean(await getPlaybook()), start: shown.includes('start'), about: shown.includes('about') });
+const initials = site.author.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const here = Astro.url.pathname;
+const isCurrent = (href: string) => href.endsWith('/') && (here === href || here.startsWith(href));
+---
+
+<header class="site-header">
+  <a class="site-brand" href="/">
+    <span class="mark" aria-hidden="true">{initials}</span>
+    <span class="name">{site.title}</span>
+  </a>
+  <SiteSearch />
+  <nav class="site-nav" aria-label="Main">
+    <details class="nav-menu">
+      <summary>Menu</summary>
+      <ul>
+      {
+        nav.map((item) => (
+          <li>
+            <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+      <li><ThemeToggle /></li>
+      </ul>
+    </details>
+  </nav>
+  <script is:inline>
+    // Wide screens show the links inline; older browsers without ::details-content need [open] for that.
+    (function () {
+      var d = document.querySelector('.nav-menu');
+      var mq = window.matchMedia('(min-width: 600px)');
+      if (!d || !mq.matches) return;
+      d.setAttribute('open', '');
+    })();
+  </script>
+</header>

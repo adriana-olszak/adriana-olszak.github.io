@@ -1,0 +1,23 @@
+---
+interface Props {
+  repo?: string;
+  site?: string;
+}
+const { repo, site } = Astro.props;
+---
+
+{(repo || site) && (
+  <p class="project-links">
+    {repo && <a href={repo} rel="noopener" target="_blank">Repo ↗</a>}
+    {site && <a href={site} rel="noopener" target="_blank">Site ↗</a>}
+  </p>
+)}
+
+<style>
+  .project-links {
+    display: flex;
+    gap: 1rem;
+    margin: 0;
+    font: 500 var(--label-size) var(--font-mono);
+  }
+</style>

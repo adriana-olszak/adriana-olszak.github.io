@@ -1,0 +1,19 @@
+---
+import { goatcounterSrc, posthogSnippet } from '../lib/integrations';
+const src = goatcounterSrc();
+const snippet = posthogSnippet();
+---
+
+{src && <script is:inline data-goatcounter={src} async src="//gc.zgo.at/count.js" />}
+{snippet && <script is:inline set:html={snippet} />}
+{
+  snippet && (
+    <script>
+      import { classifyClick, classifySubmit } from '../lib/track';
+      const ph = (window as any).posthog;
+      const send = (e: { event: string; props: Record<string, string> } | null) => e && ph.capture(e.event, e.props);
+      document.addEventListener('click', (ev) => send(classifyClick(ev.target as Element, location.origin)));
+      document.addEventListener('submit', (ev) => send(classifySubmit(ev.target as Element)));
+    </script>
+  )
+}

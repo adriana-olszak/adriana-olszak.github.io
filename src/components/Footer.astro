@@ -1,0 +1,51 @@
+---
+import { site } from '../site.config';
+import { visiblePages, showAllPages } from '../lib/pages-visibility';
+const shown = visiblePages(site.pages, showAllPages());
+
+const labels: Record<string, string> = {
+  github: 'GitHub',
+  linkedin: 'LinkedIn',
+  devto: 'DEV',
+  bluesky: 'Bluesky',
+  mastodon: 'Mastodon',
+};
+const socials = Object.entries(site.socials)
+  .filter(([, url]) => url.trim() !== '')
+  .map(([key, url]) => ({ url, label: labels[key] ?? key, me: true }));
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <p>© {year} {site.author.name}</p>
+  <nav aria-label="Elsewhere">
+    <ul>
+      {
+        socials.map((s) => (
+          <li>
+            <a href={s.url} rel="me">
+              {s.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <nav aria-label="More">
+    <ul>
+      <li><a href="/glossary/">Glossary</a></li>
+      <li><a href="/tags/">Tags</a></li>
+      <li><a href="/diagrams/">Diagrams</a></li>
+      {shown.includes('talks') && <li><a href="/talks/">Talks</a></li>}
+      {shown.includes('now') && <li><a href="/now/">Now</a></li>}
+      {shown.includes('uses') && <li><a href="/uses/">Uses</a></li>}
+    </ul>
+  </nav>
+  <nav aria-label="Feeds">
+    <ul>
+      <li><a href="/rss.xml">RSS</a></li>
+      <li><a href="/atom.xml">Atom</a></li>
+      <li><a href="/feed.json">JSON Feed</a></li>
+    </ul>
+  </nav>
+</footer>

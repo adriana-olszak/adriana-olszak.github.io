@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+
+const updated = new Date('2026-11-29');
+const fmt = updated.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+
+<Base title="Talks" description="Talks, workshops and podcast appearances by Adriana Olszak.">
+  <h1>Talks</h1>
+  <p class="updated">Last updated <time datetime={updated.toISOString().slice(0, 10)}>{fmt}</time></p>
+  <p>Talks, workshops and appearances. Want me to speak at your event? Get in touch through one of the links in the footer.</p>
+  <!-- TODO(adriana): list talks as: title, event, date, slides/video links. -->
+  <p class="empty-state">TODO: no talks listed yet.</p>
+</Base>

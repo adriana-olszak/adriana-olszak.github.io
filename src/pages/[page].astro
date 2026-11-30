@@ -1,0 +1,30 @@
+---
+/**
+ * Pages that go live one by one: /about/ /now/ /uses/ /talks/ /start/ (switched on in site.config `pages`)
+ * and /playbook/ (a `pages` collection entry, published when not a draft). An unpublished page is not built
+ * at all, so nothing unreviewed reaches the live site. In dev and with SHOW_PAGES=1 every page is built.
+ */
+import { site } from '../site.config';
+import { visiblePages, showAllPages } from '../lib/pages-visibility';
+import { getPlaybook } from '../lib/pages-content';
+import About from '../page-content/About.astro';
+import Now from '../page-content/Now.astro';
+import Uses from '../page-content/Uses.astro';
+import Talks from '../page-content/Talks.astro';
+import Start from '../page-content/Start.astro';
+import Playbook from '../page-content/Playbook.astro';
+
+export async function getStaticPaths() {
+  const paths: { params: { page: string }; props: Record<string, unknown> }[] = visiblePages(site.pages, showAllPages()).map(
+    (page) => ({ params: { page }, props: {} }),
+  );
+  const entry = await getPlaybook();
+  if (entry) paths.push({ params: { page: 'playbook' }, props: { entry } });
+  return paths;
+}
+
+const components = { about: About, now: Now, uses: Uses, talks: Talks, start: Start, playbook: Playbook } as const;
+const Page = components[Astro.params.page as keyof typeof components];
+---
+
+<Page {...Astro.props} />

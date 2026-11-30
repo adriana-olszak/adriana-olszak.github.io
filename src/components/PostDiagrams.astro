@@ -1,0 +1,68 @@
+---
+/** Cards for every diagram of one post. Renders the post's Content (slot) to resolve image URLs, like Post.astro does. */
+import { extractDiagrams } from '../lib/diagrams';
+import { postUrl, type BlogPost } from '../lib/content';
+
+interface Props { post: BlogPost }
+const { post } = Astro.props;
+const html = await Astro.slots.render('default');
+const items = extractDiagrams({ id: post.id, title: post.data.title, body: post.body, html });
+const href = postUrl(post);
+---
+{
+  items.map((d) => (
+    <li class:list={['diagram-card', { span2: d.wide }]} data-kind={d.kind} data-post={d.postId}>
+      <figure data-enlarge>
+        {d.kind === 'image' ? (
+          <img src={d.src} alt={d.caption} loading="lazy" decoding="async" />
+        ) : (
+          <pre class="language-mermaid">{d.code}</pre>
+        )}
+        <button type="button" class="enlarge" data-enlarge-btn aria-label={`Enlarge diagram: ${d.caption}`} hidden>Enlarge</button>
+        <figcaption>{d.caption}</figcaption>
+      </figure>
+      <p class="from">
+        from: <a href={href}>{d.postTitle}<span aria-hidden="true"> →</span></a>
+      </p>
+    </li>
+  ))
+}
+
+<style>
+  .diagram-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 1rem;
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .diagram-card figure {
+    position: relative;
+    margin: 0;
+    padding-top: 1.6rem; /* room for the Enlarge button */
+  }
+  .diagram-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .diagram-card pre {
+    margin: 0;
+    overflow-x: auto;
+    text-align: center;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  .diagram-card :global(pre.mermaid) { margin: 0; overflow-x: auto; text-align: center; }
+  .diagram-card :global(pre.mermaid svg) { max-width: 100%; max-height: 32rem; width: auto; height: auto; margin: 0 auto; }
+  figcaption { margin-top: 0.6rem; }
+  .from { margin: 0; font: 400 var(--caption-size) var(--font-mono); color: var(--muted); }
+  @media (min-width: 48rem) {
+    .diagram-card.span2 { grid-column: span 2; }
+  }
+</style>

@@ -1,0 +1,28 @@
+---
+import { shareLinks } from '../lib/share';
+interface Props { url: string; title: string }
+const { url, title } = Astro.props;
+const links = shareLinks({ url, title });
+---
+<section class="share-links" aria-label="Share this post" data-pagefind-ignore>
+  <h2>Share this post</h2>
+  <ul>
+    {links.map((l) => (
+      <li><a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a></li>
+    ))}
+    <li><button type="button" class="btn btn-secondary" data-copy={url}>Copy link</button></li>
+  </ul>
+</section>
+<script is:inline>
+  document.querySelectorAll('.share-links button[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var u = b.getAttribute('data-copy');
+      var done = function () { b.textContent = 'Copied'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(u).then(done, function () { window.prompt('Copy this link', u); });
+      } else {
+        window.prompt('Copy this link', u);
+      }
+    });
+  });
+</script>

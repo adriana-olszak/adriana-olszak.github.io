@@ -1,0 +1,200 @@
+---
+import type { TagInfo } from '../lib/posts';
+import type { SeriesOption } from '../lib/filters';
+import { describeResult } from '../lib/filters';
+
+interface Props {
+  total: number;
+  tags: TagInfo[];
+  series: SeriesOption[];
+}
+const { total, tags, series } = Astro.props;
+---
+
+<div class="filter-bar" data-filter-bar>
+  <div class="row" role="group" aria-labelledby="fb-topics">
+    <p class="label" id="fb-topics">Topics</p>
+    <ul class="chips">
+      <li><a class="chip" href="/blog/" data-all>All <span class="n">{total}</span></a></li>
+      {
+        tags.map((t) => (
+          <li>
+            <a class="chip" href={`/tags/${t.slug}/`} data-tag={t.slug} data-label={t.label}>
+              {t.label} <span class="n">{t.count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  {
+    series.length > 0 && (
+      <div class="row" role="group" aria-labelledby="fb-series">
+        <p class="label" id="fb-series">Series</p>
+        <ul class="chips">
+          {series.map((s) => (
+            <li>
+              <a class="chip" href={`/series/${s.slug}/`} data-series={s.slug} data-label={s.name}>
+                {s.name} <span class="n">{s.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+  <p class="status">
+    <span data-filter-status aria-live="polite" aria-atomic="true">{describeResult(total, {})}</span>
+    <a href="/blog/" data-filter-clear hidden>Clear</a>
+    <span class="more-links"><a href="/tags/">All topics</a> · <a href="/series/">All series</a> · <a href="/rss.xml">RSS feed</a></span>
+  </p>
+</div>
+
+<script>
+  import { parseFilter, serializeFilter, matchesFilter, toggleFilter, describeResult, splitTokens, type Filter } from '../lib/filters';
+
+  const bar = document.querySelector<HTMLElement>('[data-filter-bar]');
+  if (bar) {
+    const chips = [...bar.querySelectorAll<HTMLAnchorElement>('a.chip')];
+    const cards = [...document.querySelectorAll<HTMLElement>('main .post-list > li[data-tags]')];
+    const years = [...document.querySelectorAll<HTMLElement>('main section[data-year]')];
+    const status = bar.querySelector<HTMLElement>('[data-filter-status]')!;
+    const clear = bar.querySelector<HTMLElement>('[data-filter-clear]')!;
+    const known = (attr: 'data-tag' | 'data-series') => new Set(chips.map((c) => c.getAttribute(attr)).filter(Boolean));
+    const tagSlugs = known('data-tag');
+    const seriesSlugs = known('data-series');
+    const label = (attr: 'data-tag' | 'data-series', v?: string) =>
+      v ? chips.find((c) => c.getAttribute(attr) === v)?.dataset.label : undefined;
+
+    const apply = (f: Filter, announce: boolean) => {
+      let shown = 0;
+      for (const li of cards) {
+        const ok = matchesFilter({ tags: splitTokens(li.dataset.tags), series: li.dataset.series }, f);
+        li.hidden = !ok;
+        if (ok) shown++;
+      }
+      for (const y of years) y.hidden = !y.querySelector('.post-list > li:not([hidden])');
+      for (const c of chips) {
+        const pressed = c.hasAttribute('data-all')
+          ? !f.tag && !f.series
+          : c.hasAttribute('data-tag')
+            ? f.tag === c.dataset.tag
+            : f.series === c.dataset.series;
+        c.setAttribute('aria-pressed', String(pressed));
+      }
+      clear.hidden = !f.tag && !f.series;
+      if (announce || f.tag || f.series) {
+        status.textContent = describeResult(shown, f, { tag: label('data-tag', f.tag), series: label('data-series', f.series) });
+      }
+    };
+
+    const fromUrl = (): Filter => {
+      const f = parseFilter(location.search);
+      if (f.tag && !tagSlugs.has(f.tag)) delete f.tag;
+      if (f.series && !seriesSlugs.has(f.series)) delete f.series;
+      return f;
+    };
+    let current = fromUrl();
+    const set = (f: Filter) => {
+      current = f;
+      history.replaceState(null, '', location.pathname + serializeFilter(f) + location.hash);
+      apply(f, true);
+    };
+
+    bar.addEventListener('click', (e) => {
+      const ev = e as MouseEvent;
+      if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a.chip, a[data-filter-clear]');
+      if (!a || !bar.contains(a)) return;
+      e.preventDefault();
+      if (a.hasAttribute('data-all') || a.hasAttribute('data-filter-clear')) set({});
+      else if (a.dataset.tag) set(toggleFilter(current, 'tag', a.dataset.tag));
+      else if (a.dataset.series) set(toggleFilter(current, 'series', a.dataset.series));
+    });
+    const restore = () => {
+      current = fromUrl();
+      apply(current, true);
+    };
+    addEventListener('popstate', restore);
+    addEventListener('pageshow', (e) => e.persisted && restore());
+    apply(current, false);
+  }
+</script>
+
+<style>
+  .filter-bar {
+    max-width: none;
+    display: grid;
+    gap: 0.85rem;
+    margin: 1rem 0 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .row {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .label {
+    margin: 0;
+    font: 400 0.7rem var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .chips li {
+    margin: 0;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+    font: 500 0.8rem var(--font-body);
+    text-decoration: none;
+  }
+  .chip .n {
+    font: 400 0.7rem var(--font-mono);
+    color: var(--muted);
+  }
+  .chip:hover {
+    border-color: var(--ink);
+  }
+  .chip[aria-pressed='true'] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+    font-weight: 700;
+  }
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.9rem;
+    margin: 0;
+    font: 400 0.78rem var(--font-mono);
+    color: var(--muted);
+  }
+  .status [data-filter-status] {
+    color: var(--ink);
+  }
+  .more-links {
+    margin-left: auto;
+  }
+  @media (max-width: 36rem) {
+    .more-links {
+      margin-left: 0;
+    }
+  }
+</style>

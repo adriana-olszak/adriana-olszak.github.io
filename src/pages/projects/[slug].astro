@@ -1,0 +1,66 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ProjectLinks from '../../components/ProjectLinks.astro';
+import { getProjects } from '../../lib/projects-content';
+import { getPosts } from '../../lib/content';
+import { hasDetailPage, statusLabel } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = (await getProjects()).filter(hasDetailPage);
+  return projects.map((p) => ({ params: { slug: p.id }, props: { project: p } }));
+}
+const { project } = Astro.props;
+const d = project.data;
+const posts = (await getPosts()).filter((p) => d.relatedPosts.includes(p.id));
+const { Content } = await render(project);
+---
+
+<Base title={d.name} description={d.summary}>
+  <article class="project-detail">
+    <p class="eyebrow"><a href="/projects/">PROJECTS</a></p>
+    <h1>{d.name}</h1>
+    <p class="status"><span class={`status-pill status-${d.status}`}>{statusLabel(d.status)}</span></p>
+    <p class="standfirst">{d.summary}</p>
+    <ProjectLinks repo={d.repo} site={d.site} />
+    <div class="prose"><Content /></div>
+    {posts.length > 0 && (
+      <section aria-labelledby="related-h">
+        <h2 id="related-h">Related posts</h2>
+        <ul>{posts.map((p) => <li><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>)}</ul>
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .project-detail {
+    max-width: 68ch;
+  }
+  .status {
+    margin: 0 0 0.75rem;
+  }
+  .status-pill {
+    font: 500 var(--label-size) var(--font-mono);
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+  }
+  .status-released {
+    background: var(--ack);
+    color: var(--on-ack);
+    border-color: var(--ack);
+  }
+  .status-building {
+    background: var(--highlight);
+    color: var(--on-highlight);
+    border-color: var(--highlight);
+  }
+  section {
+    margin-top: 2rem;
+  }
+  h2 {
+    font-family: var(--font-title);
+  }
+</style>

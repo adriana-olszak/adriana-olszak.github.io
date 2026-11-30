@@ -1,0 +1,148 @@
+---
+
+interface Ref { id: string; data: { title: string } }
+interface Props {
+  series: { name: string; slug: string; index: number; total: number; prev?: Ref; next?: Ref; posts: Ref[] } | null;
+  /** "box": compact card with all parts (top of post). "pager": previous/next cards (end of post). */
+  variant?: 'box' | 'pager';
+}
+const { series, variant = 'box' } = Astro.props;
+const href = (p: Ref) => `/blog/${p.id}/`;
+---
+{series && variant === 'box' && (
+  <nav class="series-nav" aria-label="Series">
+    <a class="series-eyebrow" href={`/series/${series.slug}/`}>
+      Series · {series.name} · Part {series.index} of {series.total}
+    </a>
+    <ol>
+      {series.posts.map((p, i) => (
+        <li>
+          {i + 1 === series.index ? (
+            <span class="part" aria-current="step">
+              <span class="badge" aria-hidden="true">{i + 1}</span>
+              <span class="part-title">{p.data.title}</span>
+              <span class="visually-hidden"> (you are here)</span>
+            </span>
+          ) : (
+            <a class="part" href={href(p)}>
+              <span class="badge" aria-hidden="true">{i + 1}</span>
+              <span class="part-title">{p.data.title}</span>
+            </a>
+          )}
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
+{series && variant === 'pager' && (series.prev || series.next) && (
+  <nav class="series-pager" aria-label={`More in ${series.name}`}>
+    {series.prev ? (
+      <a class="card prev" rel="prev" href={href(series.prev)}>
+        <span class="label">← Previous</span>
+        <span class="title">{series.prev.data.title}</span>
+      </a>
+    ) : <span class="spacer" />}
+    {series.next && (
+      <a class="card next" rel="next" href={href(series.next)}>
+        <span class="label">Next →</span>
+        <span class="title">{series.next.data.title}</span>
+      </a>
+    )}
+  </nav>
+)}
+
+<style>
+  .series-nav {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--highlight);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem 0.95rem;
+    margin: 1rem 0 1.5rem;
+    max-width: var(--measure);
+  }
+  .series-eyebrow {
+    display: block;
+    font: 400 var(--label-size) var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    margin-bottom: 0.6rem;
+  }
+  .series-eyebrow:hover { color: var(--link); text-decoration: underline; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+  li { margin: 0; }
+  .part {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    padding: 0.25rem 0;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+  a.part:hover .part-title { text-decoration: underline; color: var(--link); }
+  a.part:hover .badge { border-color: var(--link); color: var(--link); }
+  .badge {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--rule);
+    font: 500 0.72rem var(--font-mono);
+    color: var(--muted);
+    transform: translateY(0.3rem);
+  }
+  [aria-current='step'] { font-weight: 600; }
+  [aria-current='step'] .badge {
+    background: var(--link);
+    border-color: var(--link);
+    color: var(--on-link);
+  }
+
+  .series-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+    margin: 2rem 0 1rem;
+    max-width: var(--measure);
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .card:hover { border-color: var(--link); }
+  .card:hover .title { color: var(--link); }
+  .next { grid-column: 2; text-align: right; }
+  .label {
+    font: 400 var(--label-size) var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .title {
+    font-family: var(--font-title);
+    font-size: 1.15rem;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  @media (max-width: 600px) {
+    .series-pager { grid-template-columns: 1fr; }
+    .spacer { display: none; }
+    .next { grid-column: auto; text-align: left; }
+  }
+</style>

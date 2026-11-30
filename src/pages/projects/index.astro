@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getProjects } from '../../lib/projects-content';
+import { getPosts } from '../../lib/content';
+import { groupProjects } from '../../lib/projects';
+
+const projects = await getProjects();
+const posts = await getPosts();
+const postsFor = (ids: string[]) =>
+  ids.flatMap((id) => {
+    const p = posts.find((x) => x.id === id);
+    return p ? [{ id, title: p.data.title }] : [];
+  });
+const { groups, archived } = groupProjects(projects);
+---
+
+<Base title="Projects" description="Open-source and side projects, and where each one stands.">
+  <div class="projects-page">
+    <p class="eyebrow">PROJECTS</p>
+    <h1>Projects</h1>
+    <p class="standfirst">Open-source and side projects, with an honest note on where each one stands.</p>
+
+    {projects.length === 0 && <p class="muted">Coming soon.</p>}
+
+    {groups.map((g) => (
+      <section aria-labelledby={`g-${g.status}`}>
+        <h2 id={`g-${g.status}`}>{g.heading}</h2>
+        <div class="grid" data-status={g.status}>
+          {g.items.map((p) => <ProjectCard project={p} posts={postsFor(p.data.relatedPosts)} />)}
+        </div>
+      </section>
+    ))}
+
+    {archived.length > 0 && (
+      <details class="archived">
+        <summary>Archived ({archived.length})</summary>
+        <div class="grid" data-status="archived">
+          {archived.map((p) => <ProjectCard project={p} posts={postsFor(p.data.relatedPosts)} />)}
+        </div>
+      </details>
+    )}
+  </div>
+</Base>
+
+<style>
+  .projects-page section,
+  .archived {
+    margin-top: 2.25rem;
+  }
+  h2 {
+    font-family: var(--font-title);
+    margin: 0 0 1rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+  }
+  summary {
+    cursor: pointer;
+    font: 500 var(--label-size) var(--font-mono);
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+</style>

@@ -1,0 +1,119 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getPosts, postUrl } from '../../lib/content';
+import { tagSummaries } from '../../lib/filters';
+
+const all = tagSummaries(await getPosts());
+const big = all.filter((t) => t.count > 1);
+const small = all.filter((t) => t.count === 1);
+const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const lead = (n: number) => `${n} ${n === 1 ? 'post' : 'posts'}`;
+---
+
+<Base title="Tags" description="Every topic covered on the blog, with the posts filed under each tag.">
+  <header class="head">
+    <p class="eyebrow">Topics</p>
+    <h1>Tags</h1>
+    <p class="muted">{all.length} topics. Pick one to read everything filed under it, or follow its feed. <a href="/blog/">Filter on the blog page</a>.</p>
+  </header>
+  {all.length === 0 && <p class="muted">Nothing here yet.</p>}
+  {
+    big.length > 0 && (
+      <ul class="tag-cards">
+        {big.map((t) => (
+          <li class="tag-card">
+            <h2>
+              <a href={`/tags/${t.slug}/`}>{t.label}</a> <span class="count">{lead(t.count)}</span>
+            </h2>
+            <p class="latest">
+              <span class="k">Latest</span>
+              <a href={`/blog/${t.latest.id}/`}>{t.latest.title}</a>
+              <time datetime={t.latest.date.toISOString()}>{fmt(t.latest.date)}</time>
+            </p>
+            <p class="feed">
+              <a href={`/tags/${t.slug}/rss.xml`}>
+                RSS<span class="visually-hidden"> feed for {t.label}</span>
+              </a>
+            </p>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {
+    small.length > 0 && (
+      <div class="tag-also">
+        <p class="k">{big.length > 0 ? 'Also:' : 'Topics:'}</p>
+        <ul>
+          {small.map((t) => (
+            <li>
+              <a href={`/tags/${t.slug}/`}>
+                {t.label} <span class="n">{t.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</Base>
+
+<style>
+  .head { margin-bottom: 1.5rem; }
+  .head h1 { margin: 0.3rem 0 0.5rem; }
+  .head p.muted { margin: 0; }
+  .tag-cards {
+    list-style: none;
+    margin: 0 0 1.75rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+    max-width: none;
+  }
+  .tag-card {
+    margin: 0;
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .tag-card h2 {
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 1.3rem;
+    line-height: 1.15;
+  }
+  .tag-card h2 a { color: var(--ink); text-decoration: none; }
+  .tag-card h2 a:hover { text-decoration: underline; }
+  .count { font: 400 0.72rem var(--font-mono); color: var(--muted); white-space: nowrap; }
+  .latest { margin: 0; display: grid; gap: 0.15rem; font-size: 0.9rem; line-height: 1.35; }
+  .k { font: 400 0.68rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .latest time { font: 400 0.72rem var(--font-mono); color: var(--muted); }
+  .feed { margin: auto 0 0; padding-top: 0.25rem; font: 500 0.75rem var(--font-mono); }
+  .tag-also { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 0.9rem; max-width: none; }
+  .tag-also p { margin: 0; }
+  .tag-also ul { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; margin: 0; padding: 0; }
+  .tag-also li { margin: 0; }
+  .tag-also a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+    font: 500 0.8rem var(--font-body);
+    text-decoration: none;
+  }
+  .tag-also a:hover { border-color: var(--ink); }
+  .n { font: 400 0.7rem var(--font-mono); color: var(--muted); }
+</style>

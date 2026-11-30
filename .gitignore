@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.astro/
+.out/
+.cache/
+.DS_Store
+.env
+emails/out/
+
+# Private, from ../site-notes (drafts, guardrails, skills): never committed here
+drafts/
+CLAUDE.local.md
+.claude/skills

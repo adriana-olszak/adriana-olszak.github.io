@@ -1,0 +1,98 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { site } from '../site.config';
+import Cover from '../components/Cover.astro';
+import { getPosts, postUrl } from '../lib/content';
+import { isVisible, showAllPages } from '../lib/pages-visibility';
+
+const intro = isVisible('intro', site.pages, showAllPages());
+const aboutLink = isVisible('about', site.pages, showAllPages());
+
+const posts = await getPosts();
+const featured = posts[0];
+// The hero shows the newest post; the list below continues from the next one (2 rows of 2).
+const latest = posts.slice(1, 5);
+---
+
+<Base title={site.title} description={site.description}>
+  <section class="hero">
+    <div class="hero-text">
+      <h1>{site.author.name}</h1>
+      {
+        intro ? (
+          <>
+            {/* TODO(adriana): your intro, one or two short paragraphs (draft in the local drafts/ folder). */}
+            <p class="lede">
+              TODO(adriana): intro.
+              {aboutLink && <> More <a href="/about/">about me</a>.</>}
+            </p>
+          </>
+        ) : (
+          posts.length === 0 && <p class="lede">First posts are on their way.</p>
+        )
+      }
+      <p class="hero-actions">
+        <a class="btn" href="#subscribe">Subscribe</a>
+        <a class="btn btn-secondary" href="/rss.xml">RSS</a>
+      </p>
+    </div>
+    {
+      featured && (
+        <a class="hero-cover" href={postUrl(featured)}>
+          <Cover post={featured} priority />
+          <span class="hero-cover-cap">
+            <span class="kicker">Latest</span> {featured.data.title}
+          </span>
+        </a>
+      )
+    }
+  </section>
+
+  {latest.length > 0 && (<section aria-labelledby="latest-heading" class="latest">
+    <h2 id="latest-heading">More writing</h2>
+    {
+      latest.length > 0 ? (
+        <PostList posts={latest} />
+      ) : featured ? null : (
+        <p class="empty-state">No posts yet. The first one is on its way.</p>
+      )
+    }
+    <p class="list-foot">
+      <span class="count">Newest first</span>
+      <a href="/blog/">All writing →</a>
+    </p>
+  </section>)}
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .hero-cover {
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .hero-cover-cap {
+    display: block;
+    margin-top: 0.5rem;
+    font: 400 var(--caption-size) var(--font-mono);
+    color: var(--muted);
+  }
+  .hero-cover:hover .hero-cover-cap {
+    text-decoration: underline;
+  }
+  .kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  @media (min-width: 62rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      align-items: center;
+      gap: 2.5rem;
+    }
+  }
+</style>

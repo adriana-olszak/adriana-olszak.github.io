@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+
+const updated = new Date('2026-11-29');
+const fmt = updated.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+
+<Base title="Now" description="What Adriana Olszak is focused on right now: work, writing and what she is learning.">
+  <h1>Now</h1>
+  <p class="updated">Last updated <time datetime={updated.toISOString().slice(0, 10)}>{fmt}</time></p>
+  <p>
+    A <a href="https://nownownow.com/about">now page</a>: what I am focused on at the moment.
+  </p>
+  <!-- TODO(adriana): replace the placeholders below with your own words. -->
+  <ul>
+    <li>TODO: current focus at work</li>
+    <li>TODO: what I am writing about next</li>
+    <li>TODO: what I am reading or learning</li>
+  </ul>
+</Base>
